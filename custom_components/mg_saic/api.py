@@ -165,8 +165,8 @@ class SAICMGAPIClient:
                 base_uri=base_uri,
                 region=region_code,
                 tenant_id=tenant_id,
-                phone_country_code=self.country_code                
-                username_is_email=false,               
+                phone_country_code=self.country_code,                
+                username_is_email=False,               
                 device_app_id="com.saicmotor.ismartthai",
             )            
         else:
@@ -179,7 +179,7 @@ class SAICMGAPIClient:
                 phone_country_code=self.country_code
                 if not self.username_is_email
                 else None,
-                username_is_email=self.username_is_email
+                username_is_email=self.username_is_email,
             )
         if self.push_token:
             # Only passed when there is one, so a library that predates push
