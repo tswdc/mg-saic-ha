@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import test_setup_and_config_flow  # noqa: F401 - loads the stubbed mg_saic package
+from client_dependency import CLIENT_REQUIREMENT, installed_client_matches_manifest
 from test_india_soc import BACKENDS, INDIA, LOGIC, SENSOR
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -55,10 +56,6 @@ MGS6_STATUS_2026_09_29 = {
 MANIFEST = json.loads(
     (REPO_ROOT / "custom_components" / "mg_saic" / "manifest.json").read_text()
 )
-PINNED_CLIENT = next(
-    r for r in MANIFEST["requirements"] if r.startswith("mg-saic-client")
-)
-
 # Runs in a clean interpreter against the REAL installed library (the shared
 # test harness stubs it in this process): deserialise the captured MGS6
 # response exactly as the library does.
@@ -69,7 +66,7 @@ from saic_ismart_client_ng.api.vehicle import VehicleStatusResp
 status = dacite.from_dict(VehicleStatusResp, json.loads(sys.argv[1]))
 b = status.basicVehicleStatus
 print(json.dumps({
-    "version": version("mg-saic-client"),
+    "version": version("saic-ismart-client-ng"),
     "rear": [getattr(b, "secondRowLeftSeatHeatLevel", "missing"),
              getattr(b, "secondRowRightSeatHeatLevel", "missing")],
 }))
@@ -86,16 +83,17 @@ def _real_library():
 
 class PinnedLibraryTests(unittest.TestCase):
     def test_manifest_pins_a_client_that_reads_rear_seats(self):
-        # 0.9.5 is the first mg-saic-client with the rear seat fields.
-        pinned = tuple(int(p) for p in PINNED_CLIENT.split("==")[1].split("."))
-        self.assertGreaterEqual(pinned, (0, 9, 5))
+        self.assertIn(CLIENT_REQUIREMENT, MANIFEST["requirements"])
+        self.assertRegex(CLIENT_REQUIREMENT, r" @ git\+[^\s]+@[0-9a-f]{40}$")
 
     def test_installed_library_keeps_the_rear_seat_levels(self):
         out = _real_library()
         if out is None:
-            self.skipTest("mg-saic-client not installed")
-        if f"mg-saic-client=={out['version']}" != PINNED_CLIENT:
-            self.skipTest(f"installed {out['version']}, manifest pins {PINNED_CLIENT}")
+            self.skipTest("saic-ismart-client-ng not installed")
+        if not installed_client_matches_manifest():
+            self.skipTest(
+                f"installed client {out['version']} does not match manifest source"
+            )
         self.assertEqual(out["rear"], [3, 0])
 
 

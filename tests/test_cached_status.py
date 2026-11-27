@@ -169,10 +169,16 @@ class ApiTests(unittest.TestCase):
 
     def test_the_manifest_asks_for_a_library_that_has_it(self):
         manifest = json.loads((PKG / "manifest.json").read_text())
-        pins = [r for r in manifest["requirements"] if r.startswith("mg-saic-client==")]
-        self.assertEqual(len(pins), 1)
-        version = tuple(int(x) for x in pins[0].split("==")[1].split("."))
-        self.assertGreaterEqual(version, (0, 9, 7))
+        client_requirements = [
+            r
+            for r in manifest["requirements"]
+            if r.startswith("saic-ismart-client-ng @ git+")
+        ]
+        self.assertEqual(len(client_requirements), 1)
+        self.assertIn(
+            "https://github.com/tswdc/saic-python-client-ng.git@",
+            client_requirements[0],
+        )
 
 
 class ActionTests(unittest.TestCase):

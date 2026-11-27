@@ -19,7 +19,7 @@
   ],
   "requirements": [
     "pycryptodome",
-    "mg-saic-client==0.10.1",
+    "saic-ismart-client-ng @ git+https://github.com/tswdc/saic-python-client-ng.git@7f2e860bef49eddd9b784101ff436b9c760c8b3d",
     "protobuf>=6.30.2,<8.0.0",
     "mg-ismart-india-client==1.1.0"
   ],

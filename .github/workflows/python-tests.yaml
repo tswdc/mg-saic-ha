@@ -36,7 +36,7 @@ jobs:
           requirements = json.loads(
               Path("custom_components/mg_saic/manifest.json").read_text()
           )["requirements"]
-          print(next(req for req in requirements if req.startswith("mg-saic-client")))
+          print(next(req for req in requirements if req.startswith("saic-ismart-client-ng @")))
           PY
           )"
       - name: Check for undefined names

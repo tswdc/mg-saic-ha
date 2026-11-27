@@ -18,20 +18,12 @@ import subprocess
 import sys
 import types
 import unittest
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import test_setup_and_config_flow  # noqa: F401 - loads the stubbed mg_saic package
+from client_dependency import installed_client_matches_manifest
 
 API = sys.modules["mg_saic.api"]
-REPO_ROOT = Path(__file__).resolve().parent.parent
-PINNED = next(
-    r
-    for r in json.loads(
-        (REPO_ROOT / "custom_components/mg_saic/manifest.json").read_text()
-    )["requirements"]
-    if r.startswith("mg-saic-client")
-)
 
 
 class _DoorWindowsAction(enum.Enum):  # the library's values, for the stub
@@ -162,7 +154,7 @@ for seat, level in (("FRONT_LEFT", 2), ("FRONT_RIGHT", 1),
 dated = MessageEntity(messageTime="2026-09-25 18:57:38", createTime=1790359058000)
 undated = MessageEntity()
 print(json.dumps({
-    "version": version("mg-saic-client"),
+    "version": version("saic-ismart-client-ng"),
     "sent": sent,
     "actions": {a.name: a.value for a in DoorWindowsAction},
     "dated": [str(dated.message_time_or_none), str(dated.create_time_utc)],
@@ -186,10 +178,12 @@ class RealLibraryTests(unittest.TestCase):
     def setUp(self):
         if self.out is None:
             if "No module named 'saic_ismart_client_ng'" in self.err:
-                self.skipTest("mg-saic-client not installed")
-            self.fail(f"library check failed (older than 0.9.5?):\n{self.err}")
-        if f"mg-saic-client=={self.out['version']}" != PINNED:
-            self.skipTest(f"installed {self.out['version']}, manifest pins {PINNED}")
+                self.skipTest("saic-ismart-client-ng not installed")
+            self.fail(f"library check failed:\n{self.err}")
+        if not installed_client_matches_manifest():
+            self.skipTest(
+                f"installed client {self.out['version']} does not match manifest source"
+            )
 
     def test_steering_wheel_command_matches_the_app(self):
         # Exactly what the integration used to build itself: type 8, param 24.

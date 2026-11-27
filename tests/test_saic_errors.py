@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import test_setup_and_config_flow  # noqa: F401 - loads the stubbed mg_saic package
+from client_dependency import installed_client_matches_manifest
 
 API = sys.modules["mg_saic.api"]
 ERRORS = sys.modules["mg_saic.errors"]
@@ -188,7 +189,7 @@ unreachable = SaicApiRetryException(
     event_id="1118401795", return_code=4)
 not_locked = SaicApiException("Vehicle not locked. Please lock it and try again.", 8)
 print(json.dumps({
-    "version": version("mg-saic-client"),
+    "version": version("saic-ismart-client-ng"),
     "unreachable": [errors.is_vehicle_unreachable(unreachable),
                     errors.is_session_expired(unreachable),
                     errors.saic_message_of(unreachable)],
@@ -214,17 +215,14 @@ class RealLibraryTests(unittest.TestCase):
         cls.err = result.stderr
 
     def setUp(self):
-        pinned = next(
-            r for r in json.loads(
-                (REPO_ROOT / "custom_components/mg_saic/manifest.json").read_text()
-            )["requirements"] if r.startswith("mg-saic-client")
-        )
         if self.out is None:
             if "No module named 'saic_ismart_client_ng'" in self.err:
-                self.skipTest("mg-saic-client not installed")
+                self.skipTest("saic-ismart-client-ng not installed")
             self.fail(f"library check failed:\n{self.err}")
-        if f"mg-saic-client=={self.out['version']}" != pinned:
-            self.skipTest(f"installed {self.out['version']}, manifest pins {pinned}")
+        if not installed_client_matches_manifest():
+            self.skipTest(
+                f"installed client {self.out['version']} does not match manifest source"
+            )
 
     def test_unreachable(self):
         self.assertEqual(
