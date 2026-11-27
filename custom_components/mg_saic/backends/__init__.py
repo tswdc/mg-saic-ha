@@ -39,7 +39,12 @@ from enum import Enum
 
 from ..api import SAICMGAPIClient
 from ..const import LOGGER
-from ..log_redaction import install_log_redaction, register_account, register_vin
+from ..log_redaction import (
+    install_log_redaction,
+    register_account,
+    register_secret,
+    register_vin,
+)
 
 # Region name (as stored in the config entry's "region" field and defined in
 # const.REGION_BASE_URIS) that routes to the India TAP backend.
@@ -151,6 +156,7 @@ def create_backend(entry_data: dict):
     # anything about the account is logged (log_redaction.py).
     register_account(entry_data.get("username"))
     register_vin(entry_data.get("vin"))
+    register_secret(entry_data.get("login_authorization"))
     install_log_redaction(LOGGER.name)
 
     if region == REGION_INDIA:
@@ -183,6 +189,7 @@ def create_backend(entry_data: dict):
         custom_base_uri=entry_data.get("custom_base_uri"),
         region_code=entry_data.get("region_code"),
         tenant_id=entry_data.get("tenant_id"),
+        login_authorization=entry_data.get("login_authorization"),
     )
     # Declared here (not in api.py) so api.py stays byte-for-byte unchanged.
     client.supported_features = GLOBAL_FEATURES

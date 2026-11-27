@@ -44,6 +44,29 @@ class CommandsLimitReachedException(Exception):
 saic_message = saic_message_of
 
 
+def build_saic_configuration(
+    username, password, base_uri, region_code, tenant_id, country_code,
+    username_is_email, login_authorization=None,
+):
+    """Build the same login configuration for setup and runtime."""
+    kwargs = {
+        "username": username,
+        "password": password,
+        "base_uri": base_uri,
+        "region": region_code,
+        "tenant_id": tenant_id,
+        "phone_country_code": country_code if not username_is_email else None,
+        "username_is_email": username_is_email,
+    }
+    if region_code == "th":
+        kwargs["phone_country_code"] = country_code
+        kwargs["username_is_email"] = False
+        kwargs["device_app_id"] = "com.saicmotor.ismartthai"
+        if login_authorization:
+            kwargs["login_authorization"] = login_authorization
+    return SaicApiConfiguration(**kwargs)
+
+
 class VehicleNotLockedException(Exception):
     """Raised when the SAIC API rejects a command because the car isn't locked.
 
@@ -70,6 +93,7 @@ class SAICMGAPIClient:
         custom_base_uri=None,
         region_code=None,
         tenant_id=None,
+        login_authorization=None,
     ):
         self.username = username
         # SAIC's message for the most recent code-8 rejection (see
@@ -89,6 +113,7 @@ class SAICMGAPIClient:
         self.custom_base_uri = custom_base_uri
         self.region_code = region_code
         self.tenant_id = tenant_id
+        self.login_authorization = login_authorization
         # Token of this account's push registration (push_listener.py). When
         # set, every login tells SAIC to send the account's pushes to it. SAIC
         # keeps one session per account, so the most recent login owns the
@@ -158,29 +183,10 @@ class SAICMGAPIClient:
         # back silently to the library's EU defaults for every region.
         region_code = self.region_code or REGION_API_CODES.get(self.region_name, "eu")
         tenant_id = self.tenant_id or DEFAULT_TENANT_ID
-        if region_code == "th":
-           config = SaicApiConfiguration(
-                username=self.username,
-                password=self.password,
-                base_uri=base_uri,
-                region=region_code,
-                tenant_id=tenant_id,
-                phone_country_code=self.country_code,                
-                username_is_email=False,               
-                device_app_id="com.saicmotor.ismartthai",
-            )            
-        else:
-            config = SaicApiConfiguration(
-                username=self.username,
-                password=self.password,
-                base_uri=base_uri,
-                region=region_code,
-                tenant_id=tenant_id,
-                phone_country_code=self.country_code
-                if not self.username_is_email
-                else None,
-                username_is_email=self.username_is_email,
-            )
+        config = build_saic_configuration(
+            self.username, self.password, base_uri, region_code, tenant_id,
+            self.country_code, self.username_is_email, self.login_authorization,
+        )
         if self.push_token:
             # Only passed when there is one, so a library that predates push
             # support (which has no such field) is never handed it.

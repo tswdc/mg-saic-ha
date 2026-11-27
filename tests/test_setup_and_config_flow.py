@@ -17,7 +17,7 @@ import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PKG_DIR = REPO_ROOT / "custom_components" / "mg_saic"
@@ -232,6 +232,139 @@ class _FakeIndiaBackend:
 
     async def close(self):
         pass
+
+
+class TestThailandAuthorization(unittest.TestCase):
+    def test_setup_collects_and_stores_authorization(self):
+        flow = CF.SAICMGConfigFlow()
+        flow.login_type = "phone"
+        flow.hass = MagicMock()
+        flow.hass.config_entries.async_entries.return_value = []
+        flow.fetch_vehicle_data = AsyncMock()
+        flow.vehicles = ["VINTEST"]
+        result = _run(flow.async_step_login_data({
+            "username": "123456789",
+            "password": "test-password",
+            "country_code": "+66",
+            "region": "Thailand",
+        }))
+        self.assertEqual(result["step_id"], "thailand_authorization")
+        result = _run(flow.async_step_thailand_authorization({"login_authorization": "wrong"}))
+        self.assertEqual(result["errors"]["login_authorization"], "invalid_authorization")
+        flow.fetch_vehicle_data.assert_not_awaited()
+        result = _run(flow.async_step_thailand_authorization({
+            "login_authorization": "Basic TESTTOKEN",
+        }))
+        self.assertEqual(result["step_id"], "select_vehicle")
+        flow.fetch_vehicle_data.assert_awaited_once_with(False)
+        flow.vin = "VINTEST"
+        result = _run(flow.async_step_vehicle_capabilities({
+            "has_sunroof": False,
+            "has_heated_seats": False,
+            "has_battery_heating": False,
+            "has_steering_wheel_heat": False,
+            "has_window_control": False,
+        }))
+        self.assertEqual(result["data"]["login_authorization"], "Basic TESTTOKEN")
+
+    def test_custom_thailand_requests_authorization(self):
+        flow = CF.SAICMGConfigFlow()
+        flow.login_type = "phone"
+        result = _run(flow.async_step_custom_region({
+            "base_uri": "https://example.invalid",
+            "region_code": "TH",
+            "tenant_id": "test",
+        }))
+        self.assertEqual(result["step_id"], "thailand_authorization")
+
+    def test_configuration_used_for_thailand_and_other_regions(self):
+        api = sys.modules["mg_saic.api"]
+        with patch.object(api, "SaicApiConfiguration", side_effect=lambda **kw: kw):
+            thai = api.build_saic_configuration(
+                "user", "pw", "https://example.invalid", "th", "tenant", "66",
+                True, "Basic TESTTOKEN",
+            )
+            eu = api.build_saic_configuration(
+                "user", "pw", "https://example.invalid", "eu", "tenant", "66",
+                True, "Basic TESTTOKEN",
+            )
+        self.assertEqual(thai["login_authorization"], "Basic TESTTOKEN")
+        self.assertEqual(thai["device_app_id"], "com.saicmotor.ismartthai")
+        self.assertFalse(thai["username_is_email"])
+        self.assertEqual(thai["phone_country_code"], "66")
+        self.assertNotIn("login_authorization", eu)
+        self.assertTrue(eu["username_is_email"])
+        self.assertIsNone(eu["phone_country_code"])
+
+    def test_reconfigure_keeps_or_replaces_authorization(self):
+        for supplied, expected in (("", "Basic ORIGINAL"), ("Basic NEW", "Basic NEW")):
+            flow = CF.SAICMGConfigFlow()
+            flow.login_type = "phone"
+            flow.region = "Thailand"
+            flow.login_authorization = "Basic ORIGINAL"
+            flow._existing_entry = _FakeEntry({"login_authorization": "Basic ORIGINAL"})
+            flow.fetch_vehicle_data = AsyncMock()
+            flow.async_update_reload_and_abort = MagicMock(return_value={"type": "abort"})
+            _run(flow.async_step_reauth_confirm({
+                "password": "test-password", "login_authorization": supplied,
+            }))
+            self.assertEqual(
+                flow.async_update_reload_and_abort.call_args.kwargs["data"]["login_authorization"],
+                expected,
+            )
+
+    def test_backend_receives_authorization(self):
+        backend = sys.modules["mg_saic.backends"].create_backend({
+            "username": "user", "password": "pw", "region": "Thailand",
+            "login_authorization": "Basic TESTTOKEN",
+        })
+        self.assertEqual(backend.login_authorization, "Basic TESTTOKEN")
+
+    def test_setup_and_runtime_use_the_same_thailand_configuration(self):
+        api = sys.modules["mg_saic.api"]
+        backend = sys.modules["mg_saic.backends"].create_backend({
+            "username": "user", "password": "pw", "region": "Thailand",
+            "country_code": "66", "login_authorization": "Basic TESTTOKEN",
+        })
+        flow = CF.SAICMGConfigFlow()
+        flow.username = "user"
+        flow.password = "pw"
+        flow.region = "Thailand"
+        flow.country_code = "66"
+        flow.login_authorization = "Basic TESTTOKEN"
+        flow.hass = MagicMock()
+
+        async def executor(func, config):
+            return func(config)
+
+        flow.hass.async_add_executor_job = executor
+        client = MagicMock(is_logged_in=True)
+        client.login = AsyncMock()
+        client.vehicle_list = AsyncMock(return_value=SimpleNamespace(
+            vinList=[SimpleNamespace(vin="VINTEST")]
+        ))
+        captured = []
+
+        def configuration(**kwargs):
+            captured.append(kwargs)
+            return SimpleNamespace(**kwargs)
+
+        with patch.object(api, "SaicApiConfiguration", side_effect=configuration), \
+             patch.object(api, "SaicApi", return_value=client), \
+             patch.object(CF, "SaicApi", return_value=client):
+            _run(flow.fetch_vehicle_data(False))
+            _run(backend.login())
+        self.assertEqual(len(captured), 2)
+        self.assertEqual(captured[0], captured[1])
+        self.assertEqual(captured[0]["login_authorization"], "Basic TESTTOKEN")
+
+    def test_existing_thailand_entry_requires_missing_authorization_on_reconfigure(self):
+        flow = CF.SAICMGConfigFlow()
+        flow.region = "Thailand"
+        flow.fetch_vehicle_data = AsyncMock()
+        result = _run(flow.async_step_reauth_confirm({"password": "test-password"}))
+        self.assertEqual(result["errors"]["login_authorization"], "invalid_authorization")
+        flow.fetch_vehicle_data.assert_not_awaited()
 
 
 class TestIndiaVehicleLabels(unittest.TestCase):

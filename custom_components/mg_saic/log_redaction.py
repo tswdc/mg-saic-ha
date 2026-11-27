@@ -62,6 +62,7 @@ _SECRET_KEYS = (
     "jti",
     "password",
     "authorization",
+    "login_authorization",
     "blade-auth",
 )
 _IDENTITY_KEYS = (
@@ -174,6 +175,13 @@ def register_account(username) -> None:
         _KNOWN.add(username, MASKED_EMAIL)
     else:
         _KNOWN.add(username, MASK)
+
+
+def register_secret(value) -> None:
+    """Mask a configured credential wherever it appears in log messages."""
+    _KNOWN.add(value, MASK)
+    if isinstance(value, str) and value.startswith("Basic "):
+        _KNOWN.add(value[6:], MASK)
 
 
 def _mask_keyed_value(match: re.Match) -> str:

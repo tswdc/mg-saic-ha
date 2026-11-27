@@ -33,6 +33,13 @@
           "tenant_id": "ID du locataire (Tenant ID)"
         }
       },
+      "thailand_authorization": {
+        "title": "Autorisation client pour la Thaïlande",
+        "description": "Saisissez l'en-tête d'autorisation du client pour la Thaïlande, avec le préfixe Basic. Il est enregistré dans la configuration Home Assistant comme le mot de passe iSmart.",
+        "data": {
+          "login_authorization": "Autorisation du client"
+        }
+      },
       "select_vehicle": {
         "title": "Sélectionner le véhicule",
         "description": "Sélectionnez le véhicule à ajouter et modifiez le type de véhicule si nécessaire.",
@@ -72,16 +79,19 @@
         "title": "Mettre à jour le mot de passe MG SAIC",
         "description": "Le mot de passe enregistré pour {username} ne fonctionne plus, ou vous avez demandé à le mettre à jour. Saisissez le mot de passe iSmart actuel pour vous reconnecter — le reste de vos paramètres est conservé.",
         "data": {
-          "password": "Mot de passe"
+          "password": "Mot de passe",
+          "login_authorization": "Autorisation client pour la Thaïlande"
         },
         "data_description": {
-          "password": "Évitez les espaces en fin de chaîne lors du collage. Si un long mot de passe issu d'un gestionnaire de mots de passe échoue, définissez-en un plus court (environ 16 caractères ou moins) dans l'application iSmart et saisissez-le."
+          "password": "Évitez les espaces en fin de chaîne lors du collage. Si un long mot de passe issu d'un gestionnaire de mots de passe échoue, définissez-en un plus court (environ 16 caractères ou moins) dans l'application iSmart et saisissez-le.",
+          "login_authorization": "Saisissez un nouvel en-tête d'autorisation Basic ou laissez ce champ vide pour conserver l'actuel."
         }
       }
     },
     "error": {
       "auth": "Échec de l'authentification, veuillez vérifier vos identifiants.",
       "no_vehicles": "Connexion réussie, mais aucun véhicule n'est associé à ce compte. Ajoutez d'abord votre véhicule dans l'application MG iSMART, puis réessayez.",
+      "invalid_authorization": "Saisissez un en-tête d'autorisation Basic, avec le préfixe Basic.",
       "invalid_pin": "Le PIN doit comporter exactement 4 chiffres."
     },
     "abort": {

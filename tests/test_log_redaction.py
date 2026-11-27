@@ -60,6 +60,13 @@ INFO_REPR = (
 
 
 class RedactTests(unittest.TestCase):
+    def test_client_authorization_is_masked(self):
+        secret = "Basic TESTTOKEN"
+        REDACTION.register_secret(secret)
+        self.assertNotIn(secret, REDACTION.redact(f"Request failed: {secret}"))
+        self.assertNotIn(secret, REDACTION.redact(f"login_authorization={secret!r}"))
+        self.assertNotIn("TESTTOKEN", REDACTION.redact("Token: TESTTOKEN"))
+
     def test_login_reply_loses_its_tokens_and_identity(self):
         out = REDACTION.redact(LOGIN_REPLY)
         self.assertNotIn(TOKEN, out)

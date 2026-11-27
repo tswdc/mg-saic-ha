@@ -33,6 +33,13 @@
           "tenant_id": "ID de tenant"
         }
       },
+      "thailand_authorization": {
+        "title": "Autorização do cliente da Tailândia",
+        "description": "Introduza o cabeçalho de autorização do cliente da Tailândia, incluindo o prefixo Basic. É guardado na configuração do Home Assistant como a palavra-passe iSmart.",
+        "data": {
+          "login_authorization": "Autorização do cliente"
+        }
+      },
       "select_vehicle": {
         "title": "Selecionar Veículo",
         "description": "Selecione o veículo a ser adicionado e revise o tipo de veículo.",
@@ -72,16 +79,19 @@
         "title": "Atualizar a palavra-passe MG SAIC",
         "description": "A palavra-passe guardada para {username} já não funciona, ou pediu para a atualizar. Introduza a palavra-passe atual do iSmart para voltar a ligar — o resto das suas definições é mantido.",
         "data": {
-          "password": "Palavra-passe"
+          "password": "Palavra-passe",
+          "login_authorization": "Autorização do cliente da Tailândia"
         },
         "data_description": {
-          "password": "Evite espaços no final ao colar. Se uma palavra-passe longa de um gestor de palavras-passe falhar, defina uma mais curta (cerca de 16 caracteres ou menos) na aplicação iSmart e introduza-a."
+          "password": "Evite espaços no final ao colar. Se uma palavra-passe longa de um gestor de palavras-passe falhar, defina uma mais curta (cerca de 16 caracteres ou menos) na aplicação iSmart e introduza-a.",
+          "login_authorization": "Introduza um novo cabeçalho de autorização Basic ou deixe o campo vazio para manter o atual."
         }
       }
     },
     "error": {
       "auth": "Falha na autenticação, por favor, verifique as suas credenciais.",
       "no_vehicles": "Início de sessão efetuado com sucesso, mas não há veículos associados a esta conta. Adicione primeiro o seu veículo na aplicação MG iSMART e tente novamente.",
+      "invalid_authorization": "Introduza um cabeçalho de autorização Basic, incluindo o prefixo Basic.",
       "invalid_pin": "O PIN deve ter exatamente 4 dígitos."
     },
     "abort": {

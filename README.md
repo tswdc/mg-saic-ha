@@ -82,6 +82,11 @@ Or manually by:
 6. You will be asked which optional capabilities your vehicle has (heated seats, heated steering wheel, sunroof, window control, power tailgate, V2L, etc.). Tick the ones your car supports — this controls which entities are created. You can change these later via the integration's **Configure** (options) menu without re-adding the vehicle.
 You may add additional vehicles by following the same steps as above.
 
+For Thailand (including a custom endpoint with region code `th`), setup also
+requires the Thailand client authorization header, including its `Basic`
+prefix. It is stored in the Home Assistant configuration entry like the
+iSmart password. Use **Reconfigure** to replace it later.
+
 ### Polling while your car is discharging (V2L or a two-way charger)
 
 From 1.5.0-beta12, while your car is powering something through V2L or a two-way charger, or has a V2L adapter in the charge port, it's polled **every 30 minutes** by default instead of every 5. This applies to every car, whether or not you tick **Has V2L**. Change it under **Configure** with **V2X Discharging Update Interval** and **V2L Adapter Connected Update Interval**.

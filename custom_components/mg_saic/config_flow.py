@@ -10,6 +10,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from mg_ismart_india_client import MgIndiaMfaRequired
 from .backends import REGION_INDIA, create_backend
+from .api import build_saic_configuration
 from .errors import india_login_rejection
 from .backends.india import IndiaBackendNotReadyError, hash_india_pin
 from .const import CONF_HOLIDAY_FULLY_QUIET, CONF_HOLIDAY_MODE_UNTIL
@@ -74,8 +75,8 @@ from .quiet_hours import (
     CONF_QUIET_HOURS_START,
 )
 from .logic import build_vehicle_options
+from .log_redaction import register_secret
 from saic_ismart_client_ng import SaicApi
-from saic_ismart_client_ng.model import SaicApiConfiguration
 
 # Options written by the device's controls rather than this form.
 RUNTIME_OPTION_KEYS = (
@@ -173,6 +174,7 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self.custom_base_uri = None
         self.custom_region_code = None
         self.custom_tenant_id = None
+        self.login_authorization = None
         self.india_pin_hash = None
         self.vin = None
         self.vehicles = []
@@ -231,6 +233,9 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # attempting login.
                 return await self.async_step_india_pin()
 
+            if self.region == "Thailand":
+                return await self.async_step_thailand_authorization()
+
             try:
                 await self.fetch_vehicle_data(username_is_email)
                 return await self.async_step_select_vehicle()
@@ -280,6 +285,9 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self.custom_region_code = user_input["region_code"].strip().lower()
             self.custom_tenant_id = user_input["tenant_id"].strip()
 
+            if self.custom_region_code == "th":
+                return await self.async_step_thailand_authorization()
+
             username_is_email = self.login_type == "email"
             try:
                 await self.fetch_vehicle_data(username_is_email)
@@ -310,6 +318,31 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="custom_region", data_schema=data_schema, errors=errors
+        )
+
+    async def async_step_thailand_authorization(self, user_input=None):
+        """Collect Thailand's client authorization before validating login."""
+        errors = {}
+        if user_input is not None:
+            authorization = user_input["login_authorization"].strip()
+            if not authorization.startswith("Basic ") or not authorization[6:].strip():
+                errors["login_authorization"] = "invalid_authorization"
+            else:
+                self.login_authorization = authorization
+                register_secret(authorization)
+                try:
+                    await self.fetch_vehicle_data(self.login_type == "email")
+                    return await self.async_step_select_vehicle()
+                except NoVehiclesFoundError as e:
+                    errors["base"] = "no_vehicles"
+                    LOGGER.warning("Login succeeded but the account has no vehicles: %s", e)
+                except Exception as e:
+                    errors["base"] = "auth"
+                    LOGGER.error("Failed to authenticate or fetch vehicle data: %s", e)
+        return self.async_show_form(
+            step_id="thailand_authorization",
+            data_schema=vol.Schema({vol.Required("login_authorization"): PASSWORD_SELECTOR}),
+            errors=errors,
         )
 
     async def async_step_india_pin(self, user_input=None):
@@ -461,6 +494,7 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     "custom_base_uri": self.custom_base_uri,
                     "region_code": self.custom_region_code,
                     "tenant_id": self.custom_tenant_id,
+                    "login_authorization": self.login_authorization,
                     "india_pin_hash": self.india_pin_hash,
                     "vin": self.vin,
                     "login_type": self.login_type,
@@ -543,6 +577,8 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self.custom_base_uri = data.get("custom_base_uri")
         self.custom_region_code = data.get("region_code")
         self.custom_tenant_id = data.get("tenant_id")
+        self.login_authorization = data.get("login_authorization")
+        register_secret(self.login_authorization)
         self.india_pin_hash = data.get("india_pin_hash")
         self.vin = data.get("vin")
         return await self.async_step_reauth_confirm()
@@ -553,6 +589,17 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             # Same whitespace guard as the initial login (issue #250).
             self.password = user_input["password"].strip()
+            authorization = user_input.get("login_authorization", "").strip()
+            if authorization:
+                if not authorization.startswith("Basic ") or not authorization[6:].strip():
+                    errors["login_authorization"] = "invalid_authorization"
+                else:
+                    self.login_authorization = authorization
+                    register_secret(authorization)
+            elif self._is_thailand() and not self.login_authorization:
+                errors["login_authorization"] = "invalid_authorization"
+            if errors:
+                return self._show_reauth_confirm(errors)
             try:
                 username_is_email = self.login_type == "email"
                 if self.region == REGION_INDIA:
@@ -580,14 +627,25 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 return self.async_update_reload_and_abort(
                     self._existing_entry,
-                    data={**self._existing_entry.data, "password": self.password},
+                    data={
+                        **self._existing_entry.data,
+                        "password": self.password,
+                        "login_authorization": self.login_authorization,
+                    },
                 )
 
+        return self._show_reauth_confirm(errors)
+
+    def _is_thailand(self):
+        return (self.custom_region_code or REGION_API_CODES.get(self.region)) == "th"
+
+    def _show_reauth_confirm(self, errors):
+        fields = {vol.Required("password"): PASSWORD_SELECTOR}
+        if self._is_thailand():
+            fields[vol.Optional("login_authorization")] = PASSWORD_SELECTOR
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema(
-                {vol.Required("password"): PASSWORD_SELECTOR}
-            ),
+            data_schema=vol.Schema(fields),
             description_placeholders={"username": self.username or ""},
             errors=errors,
         )
@@ -693,14 +751,9 @@ class SAICMGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         tenant_id = self.custom_tenant_id or DEFAULT_TENANT_ID
 
-        config = SaicApiConfiguration(
-            username=self.username,
-            password=self.password,
-            base_uri=base_uri,
-            region=region_code,
-            tenant_id=tenant_id,
-            phone_country_code=self.country_code if not username_is_email else None,
-            username_is_email=username_is_email,
+        config = build_saic_configuration(
+            self.username, self.password, base_uri, region_code, tenant_id,
+            self.country_code, username_is_email, self.login_authorization,
         )
 
         LOGGER.debug(

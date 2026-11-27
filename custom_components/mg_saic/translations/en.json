@@ -33,6 +33,13 @@
           "tenant_id": "Tenant ID"
         }
       },
+      "thailand_authorization": {
+        "title": "Thailand client authorization",
+        "description": "Enter the Thailand client authorization header, including the Basic prefix. It is stored in the Home Assistant configuration entry like your iSmart password.",
+        "data": {
+          "login_authorization": "Client authorization"
+        }
+      },
       "select_vehicle": {
         "title": "Select Vehicle",
         "description": "Select the vehicle to be added and revise the vehicle type.",
@@ -72,16 +79,19 @@
         "title": "Update MG SAIC Password",
         "description": "The stored password for {username} is no longer working, or you asked to update it. Enter the current iSmart password to reconnect — the rest of your settings are kept.",
         "data": {
-          "password": "Password"
+          "password": "Password",
+          "login_authorization": "Thailand client authorization"
         },
         "data_description": {
-          "password": "Avoid trailing spaces when pasting. If a long password-manager password fails, set a shorter one (around 16 characters or fewer) in the iSmart app and enter that."
+          "password": "Avoid trailing spaces when pasting. If a long password-manager password fails, set a shorter one (around 16 characters or fewer) in the iSmart app and enter that.",
+          "login_authorization": "Enter a replacement Basic authorization header, or leave this blank to keep the current one."
         }
       }
     },
     "error": {
       "auth": "Failed to authenticate, please check your credentials.",
       "no_vehicles": "Login succeeded, but no vehicles are linked to this account. Add your vehicle in the MG iSMART app first, then try again.",
+      "invalid_authorization": "Enter a Basic authorization header, including the Basic prefix.",
       "invalid_pin": "The PIN must be exactly 4 digits."
     },
     "abort": {

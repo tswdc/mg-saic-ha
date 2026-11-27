@@ -33,6 +33,13 @@
           "tenant_id": "ID de tenant"
         }
       },
+      "thailand_authorization": {
+        "title": "Autorización del cliente de Tailandia",
+        "description": "Introduce la cabecera de autorización del cliente de Tailandia, incluido el prefijo Basic. Se guarda en la configuración de Home Assistant como la contraseña de iSmart.",
+        "data": {
+          "login_authorization": "Autorización del cliente"
+        }
+      },
       "select_vehicle": {
         "title": "Seleccionar Vehículo",
         "description": "Selecciona el vehículo a añadir y revise el tipo de vehículo.",
@@ -72,16 +79,19 @@
         "title": "Actualizar la contraseña de MG SAIC",
         "description": "La contraseña guardada para {username} ya no funciona, o has solicitado actualizarla. Introduce la contraseña actual de iSmart para volver a conectar; se conserva el resto de la configuración.",
         "data": {
-          "password": "Contraseña"
+          "password": "Contraseña",
+          "login_authorization": "Autorización del cliente de Tailandia"
         },
         "data_description": {
-          "password": "Evita espacios al final al pegarla. Si una contraseña larga de un gestor de contraseñas falla, establece una más corta (unos 16 caracteres o menos) en la app iSmart e introdúcela."
+          "password": "Evita espacios al final al pegarla. Si una contraseña larga de un gestor de contraseñas falla, establece una más corta (unos 16 caracteres o menos) en la app iSmart e introdúcela.",
+          "login_authorization": "Introduce una nueva cabecera de autorización Basic o deja el campo vacío para conservar la actual."
         }
       }
     },
     "error": {
       "auth": "Error de autenticación, por favor verifique sus credenciales.",
       "no_vehicles": "El inicio de sesión se realizó correctamente, pero no hay vehículos vinculados a esta cuenta. Primero añade tu vehículo en la aplicación MG iSMART y vuelve a intentarlo.",
+      "invalid_authorization": "Introduce una cabecera de autorización Basic, incluido el prefijo Basic.",
       "invalid_pin": "El PIN debe tener exactamente 4 dígitos."
     },
     "abort": {
