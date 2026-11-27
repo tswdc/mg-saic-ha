@@ -158,18 +158,29 @@ class SAICMGAPIClient:
         # back silently to the library's EU defaults for every region.
         region_code = self.region_code or REGION_API_CODES.get(self.region_name, "eu")
         tenant_id = self.tenant_id or DEFAULT_TENANT_ID
-
-        config = SaicApiConfiguration(
-            username=self.username,
-            password=self.password,
-            base_uri=base_uri,
-            region=region_code,
-            tenant_id=tenant_id,
-            phone_country_code=self.country_code
-            if not self.username_is_email
-            else None,
-            username_is_email=self.username_is_email,
-        )
+        if region_code == "th":
+           config = SaicApiConfiguration(
+                username=self.username,
+                password=self.password,
+                base_uri=base_uri,
+                region=region_code,
+                tenant_id=tenant_id,
+                phone_country_code=self.country_code                
+                username_is_email=false,               
+                device_app_id="com.saicmotor.ismartthai",
+            )            
+        else:
+            config = SaicApiConfiguration(
+                username=self.username,
+                password=self.password,
+                base_uri=base_uri,
+                region=region_code,
+                tenant_id=tenant_id,
+                phone_country_code=self.country_code
+                if not self.username_is_email
+                else None,
+                username_is_email=self.username_is_email
+            )
         if self.push_token:
             # Only passed when there is one, so a library that predates push
             # support (which has no such field) is never handed it.
